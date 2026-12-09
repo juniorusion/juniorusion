@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './store';
 import Home from './screens/Home';
 import Routine from './screens/Routine';
 import Settings from './screens/Settings';
-import Progress from './screens/Progress';
+const Progress = lazy(() => import('./screens/Progress'));
 import Timer from './screens/Timer';
 
 type Tab = 'home' | 'routine' | 'progress' | 'settings';
@@ -32,7 +32,7 @@ export default function App() {
       <main className="screen">
         {tab === 'home' && <Home />}
         {tab === 'routine' && <Routine />}
-        {tab === 'progress' && <Progress />}
+        {tab === 'progress' && <Suspense fallback={<p className="muted">Chargement…</p>}><Progress /></Suspense>}
         {tab === 'settings' && <Settings />}
       </main>
       <nav className="tabbar">

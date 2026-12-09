@@ -59,3 +59,13 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 - **Niveaux** : niveau actuel par matière + courbe en escalier de tout l'historique.
 - **Pas de série** : seulement « jours actifs cette semaine » (un jour compte à partir de 5 min de travail).
 - Couleurs des blocs par défaut ajustées (ambre et vert un peu plus foncés) pour rester lisibles en mode sombre et pour les daltoniens (palette vérifiée avec un outil de validation).
+
+## Notifications
+- **Web Push standard** (service worker + clés VAPID), envoyé par l'Edge Function `notify-cron` avec la bibliothèque `web-push` (testée sous Deno).
+- **pg_cron appelle `notify-cron` chaque minute** via `pg_net`, avec un secret partagé (`CRON_SECRET`) dans un en-tête : la fonction n'accepte rien d'autre. La planification est dans `supabase/cron.sql` (à coller une fois dans le SQL Editor), car elle contient l'URL de *ton* projet et ton secret.
+- **Fin de session / fin de pause** : l'app recopie l'état du timer (phase + heure de fin prévue) dans la table `live_timer` à chaque changement (début, pause, reprise, stop). En pause, l'heure de fin est effacée : pas de fausse alerte. Précision : jusqu'à ~1 min de retard (cron à la minute).
+- **Début de bloc** : envoyé dans les 5 min qui suivent l'heure de début, avec la prochaine micro-action dans le texte.
+- **Rappel** : 15 min après le début du *premier* bloc de la journée, si aucune session n'existe pour la date du jour et qu'aucun timer ne tourne (fenêtre jusqu'à 3 h après).
+- **Fuseau horaire** : celui enregistré dans Réglages (détecté automatiquement), utilisé par la fonction planifiée.
+- Chaque notification n'est envoyée qu'une fois grâce à `notification_log` (nettoyé après 30 jours). Les abonnements expirés (404/410) sont supprimés automatiquement.
+- Bouton « Tester » dans Réglages → Edge Function `push`.
