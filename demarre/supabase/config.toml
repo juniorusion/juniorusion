@@ -1,0 +1,12 @@
+# Configuration minimale pour la CLI Supabase (npx supabase ...).
+project_id = "demarre"
+
+[functions.ai]
+verify_jwt = true
+
+[functions.push]
+verify_jwt = true
+
+# Appelée par pg_cron avec un secret partagé (pas de JWT utilisateur).
+[functions.notify-cron]
+verify_jwt = false

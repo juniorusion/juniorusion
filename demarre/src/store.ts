@@ -16,10 +16,18 @@ export interface State {
   level_events: Coll<Tables['level_events']>;
   timer: TimerState | null;
 
+  /** Lignes modifiées localement et pas encore envoyées : "table:id" → updated_at */
+  outbox: Record<string, string>;
+  settings_dirty: boolean;
+  /** Synchro : dernier `synced_at` serveur reçu par table, et compte synchronisé. */
+  last_pull: Partial<Record<TableName | 'settings', string>>;
+  sync_user: string | null;
+
   put: <T extends TableName>(table: T, row: Tables[T]) => void;
   remove: (table: TableName, id: string) => void;
   setSettings: (patch: Partial<Omit<Settings, 'updated_at'>>) => void;
   resetRoutine: () => void;
+  applyRemote: <T extends TableName>(table: T, rows: Tables[T][]) => void;
 
   startSession: (blockId: string, actionText: string) => void;
   togglePause: () => void;
@@ -76,16 +84,36 @@ export const useStore = create<State>()(
         assessments: {},
         level_events: {},
         timer: null,
+        outbox: {},
+        settings_dirty: false,
+        last_pull: {},
+        sync_user: null,
 
-        put: (table, row) =>
-          set((st) => ({ [table]: { ...st[table], [row.id]: { ...row, updated_at: nowIso() } } }) as Partial<State>),
+        put: (table, row) => {
+          const updated_at = nowIso();
+          set((st) => ({
+            [table]: { ...st[table], [row.id]: { ...row, updated_at } },
+            outbox: { ...st.outbox, [`${table}:${row.id}`]: updated_at },
+          }) as Partial<State>);
+        },
+
+        applyRemote: (table, rows) =>
+          set((st) => {
+            const coll = { ...(st[table] as Record<string, Tables[typeof table]>) };
+            for (const r of rows) {
+              if (st.outbox[`${table}:${r.id}`]) continue; // modif locale en attente : elle gagnera à l'envoi
+              const local = coll[r.id];
+              if (!local || Date.parse(r.updated_at) >= Date.parse(local.updated_at)) coll[r.id] = r;
+            }
+            return { [table]: coll } as Partial<State>;
+          }),
 
         remove: (table, id) => {
           const row = get()[table][id];
           if (row) get().put(table, { ...row, deleted: true } as never);
         },
 
-        setSettings: (patch) => set((st) => ({ settings: { ...st.settings, ...patch, updated_at: nowIso() } })),
+        setSettings: (patch) => set((st) => ({ settings: { ...st.settings, ...patch, updated_at: nowIso() }, settings_dirty: true })),
 
         resetRoutine: () => {
           Object.keys(get().blocks).forEach((id) => get().remove('blocks', id));
@@ -193,6 +221,10 @@ export const useStore = create<State>()(
         assessments: s.assessments,
         level_events: s.level_events,
         timer: s.timer,
+        outbox: s.outbox,
+        settings_dirty: s.settings_dirty,
+        last_pull: s.last_pull,
+        sync_user: s.sync_user,
       }),
     },
   ),

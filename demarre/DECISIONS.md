@@ -22,3 +22,14 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 - **Stop** = termine, garde la note « où reprendre ».
 - « Terminer maintenant » pendant une session compte le temps réellement fait.
 - Un petit son joue à la fin de chaque phase quand l'app est ouverte (les notifications push couvrent le cas app fermée).
+
+## Supabase et sauvegarde
+- **Local d'abord** : chaque modif est écrite dans le téléphone (localStorage) puis mise dans une « file d'envoi ». La synchro envoie la file, puis récupère ce qui a changé sur le serveur. Elle se lance au démarrage, au retour du réseau, au retour de l'app au premier plan, 2 s après chaque modif et toutes les 5 min.
+- **Conflits : la dernière modif gagne** (`updated_at`). Une modif locale pas encore envoyée n'est jamais écrasée par le serveur.
+- **Synchro incrémentale sur `synced_at`** posé par un trigger côté serveur (heure serveur), pour ne rien rater même avec une modif hors ligne envoyée en retard.
+- **Première connexion** : si le serveur a déjà une routine (autre appareil), elle remplace la routine par défaut jamais modifiée du téléphone ; sinon la routine du téléphone est envoyée.
+- **Connexion par email : lien magique + code à 6 chiffres.** Sur iPhone, une PWA installée n'a pas les mêmes cookies que Safari : un lien magique ouvert depuis Mail se connecte dans Safari, pas dans l'app. On ajoute donc `{{ .Token }}` au modèle d'email Supabase et on tape le code dans l'app (voir SETUP.md). Le lien marche toujours dans un navigateur normal.
+- **Un seul utilisateur** : RLS « chaque ligne appartient à son propriétaire » sur toutes les tables, et SETUP.md explique comment désactiver les inscriptions après ta première connexion.
+- **Pas de clés étrangères** entre tables (ex. `sessions.block_id`) : avec la synchro hors ligne, l'ordre d'arrivée des lignes n'est pas garanti.
+- **Hors ligne** : un service worker (vite-plugin-pwa, mode `injectManifest`) met toute l'app en cache.
+- Sans variables Supabase, l'app fonctionne en mode 100 % local.
