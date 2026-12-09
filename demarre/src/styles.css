@@ -180,3 +180,16 @@ textarea.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace
 .score { font-size: 44px; font-weight: 800; }
 .feedback { white-space: pre-wrap; background: var(--bg2); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
 .levelup { background: color-mix(in srgb, var(--ok) 20%, var(--bg2)); border: 1px solid var(--ok); border-radius: 14px; padding: 12px 14px; font-weight: 700; }
+
+/* ---------- Progrès ---------- */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tile-num { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.tile-num small { font-size: 18px; color: var(--muted); font-weight: 600; }
+.segmented { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.segmented button { flex: 1; background: none; border: 0; color: var(--muted); padding: 10px; border-radius: 9px; font-size: 15px; font-weight: 600; font-family: inherit; }
+.segmented button.sel { background: var(--bg3); color: var(--text); }
+.levels { display: flex; flex-wrap: wrap; gap: 8px; }
+.level-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--bg3); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.recharts-wrapper svg { overflow: visible; }
+.recharts-legend-item-text { color: #c9c9d4 !important; }

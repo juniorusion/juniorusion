@@ -50,3 +50,12 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 - Chaque évaluation crée une ligne `level_events` (niveau avant/après, score) : c'est l'historique et la source de la courbe de niveau.
 - L'auto-évaluation 1–5 est enregistrée avec l'évaluation (et possible même sans réseau).
 - Le niveau est envoyé à l'IA pour les micro-actions, le quiz et la correction : quand il monte, tout devient plus difficile.
+
+## Graphes (onglet Progrès)
+- **Recharts**, période Jour / Semaine / Mois (mois = du 1er à aujourd'hui).
+- **Heures par bloc vs objectif** : barres horizontales ; l'objectif = durée du bloc × jours écoulés de la période (pas toute la semaine d'avance, pour ne pas décourager le lundi).
+- **Heures par jour** (semaine / mois) : barres empilées par bloc, avec une ligne en pointillés à tes heures disponibles.
+- **Scores des quiz** : courbe avec la ligne des 80 % (passage de niveau).
+- **Niveaux** : niveau actuel par matière + courbe en escalier de tout l'historique.
+- **Pas de série** : seulement « jours actifs cette semaine » (un jour compte à partir de 5 min de travail).
+- Couleurs des blocs par défaut ajustées (ambre et vert un peu plus foncés) pour rester lisibles en mode sombre et pour les daltoniens (palette vérifiée avec un outil de validation).

@@ -3,13 +3,15 @@ import { useStore } from './store';
 import Home from './screens/Home';
 import Routine from './screens/Routine';
 import Settings from './screens/Settings';
+import Progress from './screens/Progress';
 import Timer from './screens/Timer';
 
-type Tab = 'home' | 'routine' | 'settings';
+type Tab = 'home' | 'routine' | 'progress' | 'settings';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'home', label: 'Accueil', icon: '▶' },
   { id: 'routine', label: 'Routine', icon: '☰' },
+  { id: 'progress', label: 'Progrès', icon: '↗' },
   { id: 'settings', label: 'Réglages', icon: '⚙' },
 ];
 
@@ -30,6 +32,7 @@ export default function App() {
       <main className="screen">
         {tab === 'home' && <Home />}
         {tab === 'routine' && <Routine />}
+        {tab === 'progress' && <Progress />}
         {tab === 'settings' && <Settings />}
       </main>
       <nav className="tabbar">
