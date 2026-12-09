@@ -69,3 +69,14 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 - **Fuseau horaire** : celui enregistré dans Réglages (détecté automatiquement), utilisé par la fonction planifiée.
 - Chaque notification n'est envoyée qu'une fois grâce à `notification_log` (nettoyé après 30 jours). Les abonnements expirés (404/410) sont supprimés automatiquement.
 - Bouton « Tester » dans Réglages → Edge Function `push`.
+
+## TikTok
+- Page **Réglages → Bloquer TikTok** : Temps d'arrêt programmé (les horaires proposés vont du début du premier bloc à la fin du dernier) + automatisation Raccourcis « Quand TikTok est ouvert → Ouvrir les URL `…/?from=tiktok` », avec un bouton pour copier l'adresse.
+- **`?from=tiktok`** → écran plein « C'est l'heure de [bloc]. » + Démarrer. Hors des heures de bloc : « Pas de bloc en cours » + prochain bloc. Si une session tourne déjà : « Revenir à ma session ».
+- **« TikTok mérité »** quand les heures travaillées aujourd'hui atteignent un objectif réglable (défaut **6 h**, sur la page TikTok). Statut visible en haut de l'accueil. 6 h plutôt que les 14 h prévues ou tes 10 h disponibles : c'est un seuil atteignable, que tu peux monter.
+- **Limite iOS** : une automatisation Raccourcis ouvre les URL dans **Safari**, pas dans l'app installée (iOS ne permet pas de cibler une web app). Safari et l'app installée ont des stockages séparés : il faut donc te connecter aussi une fois dans Safari pour que l'écran TikTok y montre ta vraie routine et tes heures. C'est expliqué sur la page.
+- Dans « Toujours autorisé », on conseille d'autoriser Safari pour que Démarre reste ouvrable pendant le Temps d'arrêt.
+
+## Déploiement
+- `vercel.json` : réécriture SPA vers `index.html`, `sw.js` jamais mis en cache (sinon les mises à jour de l'app restent bloquées).
+- L'onglet Progrès (Recharts, gros) est chargé à la demande, mais il est quand même dans le cache hors ligne.

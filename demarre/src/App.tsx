@@ -5,6 +5,7 @@ import Routine from './screens/Routine';
 import Settings from './screens/Settings';
 const Progress = lazy(() => import('./screens/Progress'));
 import Timer from './screens/Timer';
+import TikTokGate from './screens/TikTokGate';
 
 type Tab = 'home' | 'routine' | 'progress' | 'settings';
 
@@ -17,6 +18,11 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
+  const [fromTikTok, setFromTikTok] = useState(() => new URLSearchParams(window.location.search).get('from') === 'tiktok');
+  const closeGate = () => {
+    setFromTikTok(false);
+    window.history.replaceState(null, '', window.location.pathname);
+  };
   const timer = useStore((s) => s.timer);
   const tick = useStore((s) => s.tick);
 
@@ -25,6 +31,7 @@ export default function App() {
     return () => clearInterval(id);
   }, [tick]);
 
+  if (fromTikTok) return <TikTokGate onClose={closeGate} />;
   if (timer) return <Timer />;
 
   return (

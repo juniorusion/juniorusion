@@ -8,6 +8,7 @@ import { unlockAudio } from '../lib/sound';
 import { ai } from '../lib/ai';
 import { appendActions, insertBefore, recentDone } from '../lib/actions';
 import Quiz from './Quiz';
+import TikTokBadge from '../components/TikTokBadge';
 
 export default function Home() {
   useNow(30_000);
@@ -99,6 +100,7 @@ export default function Home() {
 
   return (
     <div className="home">
+      <TikTokBadge />
       <button className="block-chip" style={{ ['--c' as string]: block.color }} onClick={() => setPicking(!picking)}>
         <span className="dot" />
         <span className="block-name">{block.name}</span>
