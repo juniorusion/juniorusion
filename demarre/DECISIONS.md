@@ -33,3 +33,20 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 - **Pas de clés étrangères** entre tables (ex. `sessions.block_id`) : avec la synchro hors ligne, l'ordre d'arrivée des lignes n'est pas garanti.
 - **Hors ligne** : un service worker (vite-plugin-pwa, mode `injectManifest`) met toute l'app en cache.
 - Sans variables Supabase, l'app fonctionne en mode 100 % local.
+
+## IA (Claude via Edge Function)
+- **Modèle `claude-sonnet-5-5`** comme demandé, appelé uniquement par l'Edge Function `ai` (SDK officiel `@anthropic-ai/sdk`). La clé `ANTHROPIC_API_KEY` est un secret Supabase : elle n'existe jamais dans le front.
+- **Réponses en JSON garanti** (sorties structurées `output_config.format`) : pas de parsing fragile.
+- **Effort** : `low` pour découper / « Trop dur » (rapide), `medium` pour créer et corriger les quiz.
+- **Refus du filtre de sécurité** : l'appel active le repli automatique côté serveur (`fallbacks: "default"`) ; si tout refuse, l'app affiche un message clair.
+- **Protection de ta clé** : la fonction exige un utilisateur connecté, et si le secret `ALLOWED_EMAIL` est défini, seulement ton email.
+- **« Trop dur »** insère 2 à 4 étapes plus petites *avant* l'action (la première prend moins de 5 min). L'action d'origine reste ensuite dans la file.
+- **Micro-actions** : bouton « Découper mon objectif » quand la file est vide, et « Nouvelles actions (niveau N) » dans la file. L'IA reçoit le niveau actuel et ce qui a déjà été fait.
+
+## Quiz et niveaux
+- Le quiz (3 à 5 QCM + 1 exercice) se génère tout seul sur l'écran de fin d'une session d'apprentissage (montage, IA, business, anglais). Il est sauvegardé dès sa création : si tu appuies sur Stop, un bouton « Quiz à rendre » reste sur l'accueil le jour même.
+- **Les QCM sont corrigés dans l'app** (instantané, gratuit) ; **l'exercice est corrigé par l'IA** (note /100 + retour + version corrigée).
+- **Score total = moyenne quiz / exercice.** ≥ 80 % → niveau + 1 (max 10) ; sinon révision au même niveau.
+- Chaque évaluation crée une ligne `level_events` (niveau avant/après, score) : c'est l'historique et la source de la courbe de niveau.
+- L'auto-évaluation 1–5 est enregistrée avec l'évaluation (et possible même sans réseau).
+- Le niveau est envoyé à l'IA pour les micro-actions, le quiz et la correction : quand il monte, tout devient plus difficile.

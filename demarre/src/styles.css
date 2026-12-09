@@ -159,3 +159,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .colors { display: flex; flex-wrap: wrap; gap: 10px; }
 .colors button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; }
 .colors button.sel { border-color: #fff; }
+.row.wrap { flex-wrap: wrap; gap: 18px; }
+.queue { display: flex; flex-direction: column; gap: 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.queue-item { display: flex; gap: 8px; align-items: center; font-size: 16px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.queue-item .link { padding: 4px 8px; }
+
+/* ---------- Quiz ---------- */
+.quiz { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.q { display: flex; flex-direction: column; gap: 8px; }
+.q-title { font-weight: 700; font-size: 17px; }
+.choice { text-align: left; background: var(--bg2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 16px; font-family: inherit; }
+.choice.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg2)); }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg2)); }
+.choice.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, var(--bg2)); }
+.explain { font-size: 14px; color: var(--muted); }
+textarea.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; }
+.stars { display: flex; gap: 6px; }
+.stars button { flex: 1; min-height: 48px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); color: var(--text); font-size: 18px; font-weight: 700; }
+.stars button.sel { background: var(--accent); border-color: transparent; }
+.score { font-size: 44px; font-weight: 800; }
+.feedback { white-space: pre-wrap; background: var(--bg2); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+.levelup { background: color-mix(in srgb, var(--ok) 20%, var(--bg2)); border: 1px solid var(--ok); border-radius: 14px; padding: 12px 14px; font-weight: 700; }

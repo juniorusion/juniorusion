@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { actionsFor, currentBlock, lastResumeNote, nextAction, sortedBlocks, workedByBlock, workedTodaySec } from '../lib/selectors';
-import { formatDuration, fromMinutes, toMinutes } from '../lib/time';
+import { actionsFor, currentBlock, lastResumeNote, levelOf, list, nextAction, sortedBlocks, workedByBlock, workedTodaySec } from '../lib/selectors';
+import { formatDuration, fromMinutes, localDate, toMinutes } from '../lib/time';
 import { useNow } from '../lib/hooks';
 import { nowIso, uid } from '../lib/id';
 import { unlockAudio } from '../lib/sound';
-import { levelOf } from '../lib/selectors';
+import { ai } from '../lib/ai';
+import { appendActions, insertBefore, recentDone } from '../lib/actions';
+import Quiz from './Quiz';
 
 export default function Home() {
   useNow(30_000);
@@ -13,6 +15,10 @@ export default function Home() {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState<'' | 'breakdown' | 'simplify'>('');
+  const [err, setErr] = useState('');
+  const [showQueue, setShowQueue] = useState(false);
+  const [quizFor, setQuizFor] = useState<string | null>(null);
 
   const auto = currentBlock(st);
   const block = (chosenId && st.blocks[chosenId] && !st.blocks[chosenId].deleted ? st.blocks[chosenId] : null) ?? auto?.block;
@@ -56,6 +62,36 @@ export default function Home() {
     setDraft('');
   };
 
+  const level = levelOf(st, block.subject);
+  const ctx = { subject: block.subject, level, goal: block.goal };
+
+  const breakdown = async () => {
+    setBusy('breakdown'); setErr('');
+    try {
+      const r = await ai({ task: 'breakdown', ...ctx, recent: recentDone(block.id) });
+      appendActions(block, r.actions);
+    } catch (e) { setErr((e as Error).message); }
+    setBusy('');
+  };
+
+  const tooHard = async () => {
+    if (!action) return;
+    setBusy('simplify'); setErr('');
+    try {
+      const r = await ai({ task: 'simplify', ...ctx, action: action.text });
+      insertBefore(block, action, r.steps);
+    } catch (e) { setErr((e as Error).message); }
+    setBusy('');
+  };
+
+  const queue = actionsFor(st, block.id).filter((a) => !a.done);
+
+  // Quiz générés aujourd'hui mais pas encore rendus (ex. : tu as appuyé sur Stop).
+  const today = localDate();
+  const pendingQuiz = list(st, 'assessments').find((a) => a.total_score == null && a.payload.questions?.length && st.sessions[a.session_id]?.date === today);
+  const quizSession = quizFor ? st.sessions[quizFor] : undefined;
+  const quizBlock = quizSession ? st.blocks[quizSession.block_id] : undefined;
+
   const start = () => {
     unlockAudio();
     st.startSession(block.id, action?.text ?? block.goal);
@@ -87,7 +123,10 @@ export default function Home() {
         {action ? (
           <>
             <h1 className="action-text">{action.text}</h1>
-            <button className="link" onClick={() => st.put('micro_actions', { ...action, done: true })}>✓ C’est fait, action suivante</button>
+            <div className="row wrap">
+              <button className="link" onClick={() => st.put('micro_actions', { ...action, done: true })}>✓ C’est fait</button>
+              <button className="link" onClick={() => setShowQueue(!showQueue)}>☰ File ({queue.length})</button>
+            </div>
           </>
         ) : (
           <div className="stack">
@@ -96,15 +135,55 @@ export default function Home() {
               <input value={draft} placeholder="Ex. : ouvrir le cours, chapitre 3" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addAction()} />
               <button className="btn" onClick={addAction}>Ajouter</button>
             </div>
+            {block.goal && (
+              <button className="btn" disabled={!!busy} onClick={() => void breakdown()}>
+                {busy === 'breakdown' ? 'L’IA découpe ton objectif…' : '✨ Découper mon objectif en micro-actions'}
+              </button>
+            )}
           </div>
         )}
+        {showQueue && action && (
+          <div className="queue">
+            {queue.map((a) => (
+              <div key={a.id} className="queue-item">
+                <span className="grow">{a.text}</span>
+                <button className="link" aria-label="Supprimer" onClick={() => st.remove('micro_actions', a.id)}>✕</button>
+              </div>
+            ))}
+            <div className="row">
+              <input value={draft} placeholder="Ajouter une action" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addAction()} />
+              <button className="btn small" onClick={addAction}>+</button>
+            </div>
+            <button className="btn small" disabled={!!busy} onClick={() => void breakdown()}>
+              {busy === 'breakdown' ? 'Génération…' : `✨ Nouvelles actions (niveau ${level})`}
+            </button>
+          </div>
+        )}
+        {err && <p className="warn">{err}</p>}
         {resume && <p className="resume">↪ Où reprendre : {resume}</p>}
       </section>
+
+      {pendingQuiz && (
+        <button className="btn" onClick={() => setQuizFor(pendingQuiz.session_id)}>📝 Quiz de fin de session à rendre</button>
+      )}
+      {quizSession && quizBlock && (
+        <div className="sheet-backdrop" onClick={() => setQuizFor(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="row between"><h2>{quizBlock.name}</h2><button className="link" onClick={() => setQuizFor(null)}>Fermer</button></div>
+            <Quiz block={quizBlock} session={quizSession} />
+          </div>
+        </div>
+      )}
 
       <div className="bottom-actions">
         <button className="btn primary huge" style={{ background: block.color }} onClick={start}>
           Démarrer la session
         </button>
+        {action && (
+          <button className="btn ghost" disabled={!!busy} onClick={() => void tooHard()}>
+            {busy === 'simplify' ? 'L’IA découpe en plus petit…' : 'Trop dur'}
+          </button>
+        )}
         <p className="muted small center">
           {block.session_min} min de travail · {block.break_min} min de pause · {formatDuration(workedTodaySec(st))} travaillées aujourd’hui
         </p>

@@ -4,6 +4,8 @@ import { formatClock, formatDuration } from '../lib/time';
 import { useNow } from '../lib/hooks';
 import { ding } from '../lib/sound';
 import { nextAction } from '../lib/selectors';
+import { LEARNING_SUBJECTS } from '../types';
+import Quiz from './Quiz';
 
 export default function Timer() {
   useNow(500);
@@ -95,6 +97,8 @@ export default function Timer() {
         </button>
         <button className="btn ghost" onClick={() => st.stop(note)}>Stop</button>
       </div>
+
+      {session && LEARNING_SUBJECTS.includes(block.subject) && <Quiz block={block} session={session} />}
     </div>
   );
 }
