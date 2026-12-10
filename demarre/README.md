@@ -9,7 +9,7 @@ Planner personnel (PWA iPhone) qui te fait **commencer** : un bloc, une action, 
 - Page « Bloquer TikTok » (Temps d'écran + Raccourcis) et écran `?from=tiktok`
 - Hors ligne + synchronisation Supabase
 
-👉 Installation pas à pas depuis Windows : [SETUP.md](SETUP.md) · Choix techniques : [DECISIONS.md](DECISIONS.md)
+👉 **Guide détaillé sans installation : [GUIDE.md](GUIDE.md)** · Version avec ligne de commande : [SETUP.md](SETUP.md) · Choix techniques : [DECISIONS.md](DECISIONS.md)
 
 ```bash
 npm install

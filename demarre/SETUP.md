@@ -1,5 +1,7 @@
 # SETUP — Installer Démarre depuis Windows (sans Mac)
 
+> 👉 Version plus détaillée, 100 % dans le navigateur (sans Node, sans Git) : **[GUIDE.md](GUIDE.md)**.
+
 Compte environ 45 minutes. Tout est gratuit, sauf l'usage de l'API Claude (facturé à l'usage par Anthropic, quelques centimes par jour pour un seul utilisateur).
 
 Tu vas utiliser :
