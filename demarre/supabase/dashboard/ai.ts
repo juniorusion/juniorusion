@@ -33,11 +33,48 @@ async function requireUser(req: Request): Promise<User | Response> {
 }
 
 // ---- fonction ----
-// Edge Function « ai » : tous les appels à Claude passent par ici.
-// La clé ANTHROPIC_API_KEY est un secret Supabase : elle n'est jamais envoyée au téléphone.
+// Edge Function « ai » : tous les appels à l’IA passent par ici (Gemini si GEMINI_API_KEY existe, sinon Claude).
+// Les clés sont des secrets Supabase : elles ne sont jamais envoyées au téléphone.
 
 const MODEL = 'claude-sonnet-5-5';
-const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') ?? 'absente' });
+
+// Gemini (gratuit) est utilisé si une clé Google est présente ; sinon Claude.
+const GEMINI_KEY = (Deno.env.get('GEMINI_API_KEY') ?? Deno.env.get('google ') ?? Deno.env.get('google') ?? Deno.env.get('GOOGLE_API_KEY'))?.trim();
+const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest';
+
+class AiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
+async function gemini(prompt: string, schema: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY! },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nRéponds UNIQUEMENT avec un objet JSON valide qui respecte exactement ce schéma JSON :\n${JSON.stringify(schema)}` }] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message ?? res.statusText;
+    if (res.status === 429) throw new AiError('Limite gratuite de Gemini atteinte, réessaie dans une minute.', 429);
+    if (res.status === 400 && /API key/i.test(msg)) throw new AiError('Clé Gemini invalide (secret GEMINI_API_KEY).', 500);
+    if (res.status === 403) throw new AiError('Clé Gemini refusée (secret GEMINI_API_KEY).', 500);
+    throw new AiError(`Erreur Gemini : ${msg}`, 502);
+  }
+  if (data?.promptFeedback?.blockReason) throw new AiError('L’IA a refusé cette demande. Reformule l’objectif.', 422);
+  const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('');
+  if (!text) throw new AiError('Réponse vide de Gemini, réessaie.', 502);
+  const clean = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '');
+  try {
+    return JSON.parse(clean);
+  } catch {
+    throw new AiError('Réponse illisible de Gemini, réessaie.', 502);
+  }
+}
 
 const SUBJECTS: Record<string, string> = {
   sport: 'sport (renforcement, cardio, mobilité)',
@@ -168,6 +205,16 @@ Deno.serve(async (req) => {
   if (!['breakdown', 'simplify', 'quiz', 'grade'].includes(body.task)) return json({ error: 'Tâche inconnue' }, 400);
 
   const { prompt, schema, effort } = build(body);
+  if (GEMINI_KEY) {
+    try {
+      return json(await gemini(prompt, schema));
+    } catch (e) {
+      if (e instanceof AiError) return json({ error: e.message }, e.status);
+      console.error(e);
+      return json({ error: 'Erreur interne' }, 500);
+    }
+  }
+  if (!Deno.env.get('ANTHROPIC_API_KEY')) return json({ error: 'Aucune clé IA : ajoute GEMINI_API_KEY (ou ANTHROPIC_API_KEY) dans les secrets Supabase.' }, 500);
   try {
     const msg = await client.beta.messages.create({
       model: MODEL,
