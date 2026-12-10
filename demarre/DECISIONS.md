@@ -80,3 +80,9 @@ Choix raisonnables pris sans te poser de question. Tout est modifiable.
 ## Déploiement
 - `vercel.json` : réécriture SPA vers `index.html`, `sw.js` jamais mis en cache (sinon les mises à jour de l'app restent bloquées).
 - L'onglet Progrès (Recharts, gros) est chargé à la demande, mais il est quand même dans le cache hors ligne.
+
+## IA gratuite : Gemini (ajouté au déploiement)
+- À ta demande, l'Edge Function `ai` utilise **Google Gemini** (offre gratuite) dès qu'une clé Google est présente : secret `GEMINI_API_KEY` (le nom `google` est aussi accepté). Modèle : `gemini-flash-latest` (modifiable avec le secret `GEMINI_MODEL`).
+- Sans clé Gemini, elle utilise Claude (`ANTHROPIC_API_KEY`). Les prompts et le format JSON sont les mêmes pour les deux.
+- En offre gratuite, Google peut utiliser les requêtes pour améliorer ses modèles, et des limites par minute s'appliquent (message « Limite gratuite atteinte » dans l'app).
+- Offre gratuite Supabase : les modèles d'email ne sont pas modifiables. La connexion se fait donc en collant dans l'app le lien reçu par email (appui long → Copier le lien). Le code à 6 chiffres reste accepté si un jour les modèles sont modifiés.
