@@ -154,3 +154,8 @@ create policy "owner_all" on public.live_timer for all to authenticated
 create or replace function public.cleanup_notification_log() returns void language sql as $$
   delete from public.notification_log where sent_at < now() - interval '30 days';
 $$;
+
+-- Droits explicites (utile si les tables ont été créées par un autre rôle que « postgres »).
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant execute on all functions in schema public to service_role;
