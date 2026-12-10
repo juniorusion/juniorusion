@@ -41,12 +41,18 @@ export default function Account() {
     setBusy(false);
     if (error) return setMsg(error.message);
     setStep('code');
-    setMsg('Email envoyé. Tape le code à 6 chiffres (ou ouvre le lien si tu es dans Safari).');
+    setMsg('Email envoyé. Sur iPhone : dans Mail, appuie longuement sur le lien → « Copier le lien », puis colle-le ici. (Dans un navigateur, tu peux aussi simplement cliquer le lien.)');
   };
 
   const verify = async () => {
     setBusy(true); setMsg('');
-    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    const input = code.trim();
+    // Lien de l'email collé tel quel : on en extrait le jeton (…/verify?token=…&type=magiclink).
+    const link = input.match(/[?&]token=([^&\s]+)/);
+    const linkType = input.match(/[?&]type=([a-z_]+)/)?.[1];
+    const { error } = link
+      ? await sb.auth.verifyOtp({ token_hash: decodeURIComponent(link[1]), type: linkType === 'signup' ? 'signup' : 'magiclink' })
+      : await sb.auth.verifyOtp({ email: email.trim(), token: input, type: 'email' });
     setBusy(false);
     if (error) setMsg(error.message);
   };
@@ -84,7 +90,7 @@ export default function Account() {
         </>
       ) : (
         <>
-          <input inputMode="numeric" autoComplete="one-time-code" placeholder="Code à 6 chiffres" value={code} onChange={(e) => setCode(e.target.value)} />
+          <input autoComplete="one-time-code" placeholder="Colle le lien de l’email (ou le code)" value={code} onChange={(e) => setCode(e.target.value)} />
           <div className="row">
             <button className="btn primary grow" disabled={busy || code.trim().length < 6} onClick={() => void verify()}>Valider</button>
             <button className="btn ghost" onClick={() => setStep('email')}>Retour</button>
